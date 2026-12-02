@@ -1,3 +1,10 @@
+# Bound Docker stdout/stderr storage; retain JSON format for OTel filelog.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
 networks:
   observability:
     driver: bridge
@@ -14,6 +21,7 @@ volumes:
 
 services:
   grafana:
+    logging: *default-logging
     image: grafana/grafana:latest
     container_name: grafana
     ports:
@@ -29,6 +37,7 @@ services:
     restart: unless-stopped
 
   loki:
+    logging: *default-logging
     image: grafana/loki:latest
     container_name: loki
     ports:
@@ -50,6 +59,7 @@ services:
     restart: unless-stopped
 
   prometheus:
+    logging: *default-logging
     image: prom/prometheus:latest
     container_name: prometheus
     ports:
@@ -76,6 +86,7 @@ services:
     restart: unless-stopped
   
   tempo:
+    logging: *default-logging
     image: grafana/tempo:latest
     container_name: tempo
     user: root
@@ -97,6 +108,7 @@ services:
     restart: unless-stopped
 
   otel-collector:
+    logging: *default-logging
     image: otel/opentelemetry-collector-contrib:latest
     container_name: otel-collector
     user: "0:0"
@@ -129,6 +141,7 @@ services:
     restart: unless-stopped
 
   minio:
+    logging: *default-logging
     image: minio/minio:latest
     entrypoint: [""]
     command: ["sh", "-c", "mkdir -p /data/mimir-blocks /data/mimir-ruler /data/mimir-alertmanager && minio server /data"]
@@ -145,6 +158,7 @@ services:
     restart: unless-stopped
 
   mimir:
+    logging: *default-logging
     image: grafana/mimir:latest
     container_name: mimir
     command: ["-config.file=/etc/mimir.yaml"]
@@ -167,6 +181,7 @@ services:
     restart: unless-stopped
 
   portainer:
+    logging: *default-logging
     image: portainer/portainer-ce:latest
     container_name: portainer
     environment:
@@ -184,6 +199,7 @@ services:
       - observability
 
   pyroscope:
+    logging: *default-logging
     image: grafana/pyroscope:latest
     container_name: pyroscope
     command: ["-config.file=/etc/pyroscope.yml"]
