@@ -33,7 +33,7 @@ jobs:
           echo "Checking service status..."
           # Check if critical services are running
           FAILED=0
-          for service in portainer grafana prometheus umami-db umami umami-sso-proxy; do
+          for service in portainer grafana prometheus tempo umami-db umami umami-sso-proxy; do
             if ! docker compose ps --services --filter "status=running" | grep -q "$service"; then
               echo "❌ Service '$service' is NOT running."
               echo "Logs for $service:"
