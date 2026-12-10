@@ -119,7 +119,7 @@ processors:
     timeout: 1s
   probabilistic_sampler:
     hash_seed: 22
-    sampling_percentage: 10
+    sampling_percentage: 100
   filter/debug:
     error_mode: ignore
     logs:
