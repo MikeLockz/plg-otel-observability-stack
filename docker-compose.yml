@@ -18,6 +18,7 @@ volumes:
   mimir_data:
   portainer_data:
   pyroscope_data:
+  umami_db_data:
 
 services:
   grafana:
@@ -234,4 +235,59 @@ services:
     networks:
       - observability
     restart: unless-stopped
+
+  umami-db:
+    logging: *default-logging
+    image: postgres:17-alpine
+    container_name: umami-db
+    env_file:
+      - /home/github-runner/secrets/umami.env
+    volumes:
+      - umami_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-umami} -d $${POSTGRES_DB:-umami}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - observability
+    restart: unless-stopped
+
+  umami:
+    logging: *default-logging
+    image: ghcr.io/umami-software/umami:postgresql-latest
+    container_name: umami
+    env_file:
+      - /home/github-runner/secrets/umami.env
+    environment:
+      DATABASE_TYPE: postgresql
+      CLIENT_IP_HEADER: x-forwarded-for
+      DISABLE_TELEMETRY: "1"
+      NODE_OPTIONS: --max-old-space-size=384
+    ports:
+      - "3005:3000"
+    depends_on:
+      umami-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/api/heartbeat || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - observability
+    restart: unless-stopped
+
     
