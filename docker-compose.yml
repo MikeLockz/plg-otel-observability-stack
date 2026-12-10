@@ -111,7 +111,7 @@ services:
   
   tempo:
     logging: *default-logging
-    image: grafana/tempo:latest
+    image: grafana/tempo:2.9.0
     container_name: tempo
     user: root
 
@@ -209,7 +209,7 @@ services:
     image: portainer/portainer-ce:latest
     container_name: portainer
     environment:
-      - TRUSTED_ORIGINS=portainer.eldorado.lockdev.com
+      - TRUSTED_ORIGINS=https://portainer.eldorado.lockdev.com
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
