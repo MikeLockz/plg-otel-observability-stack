@@ -270,8 +270,6 @@ services:
       CLIENT_IP_HEADER: x-forwarded-for
       DISABLE_TELEMETRY: "1"
       NODE_OPTIONS: --max-old-space-size=384
-    ports:
-      - "3005:3000"
     depends_on:
       umami-db:
         condition: service_healthy
@@ -286,6 +284,47 @@ services:
           memory: 512M
     security_opt:
       - no-new-privileges:true
+    networks:
+      - observability
+    restart: unless-stopped
+
+  umami-sso-proxy:
+    logging: *default-logging
+    image: node:22-alpine
+    container_name: umami-sso-proxy
+    user: "1000:1000"
+    command: ["node", "/app/server.mjs"]
+    environment:
+      PORT: "3000"
+      UPSTREAM_HOST: umami
+      UPSTREAM_PORT: "3000"
+      ADMIN_SECRET_FILE: /run/secrets/umami-admin.env
+      EDGE_PROXY_IPS: "192.168.1.51"
+      APPS_PROXY_IPS: "192.168.1.46"
+      REQUIRED_GROUP: admins
+      GATE_LOGOUT_URL: https://gate.lockdev.com/logout
+    ports:
+      - "3005:3000"
+    volumes:
+      - ./config/umami-sso-proxy/server.mjs:/app/server.mjs:ro
+      - /home/github-runner/secrets/umami-admin.env:/run/secrets/umami-admin.env:ro
+    depends_on:
+      umami:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/_lockdev/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 64M
     networks:
       - observability
     restart: unless-stopped
