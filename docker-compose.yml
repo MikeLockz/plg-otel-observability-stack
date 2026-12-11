@@ -14,7 +14,6 @@ volumes:
   loki_data:
   prometheus_data:
   tempo_data:
-  minio_data:
   mimir_data:
   portainer_data:
   pyroscope_data:
@@ -23,7 +22,7 @@ volumes:
 services:
   grafana:
     logging: *default-logging
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.4.0
     container_name: grafana
     ports:
       - "3004:3000"
@@ -62,7 +61,7 @@ services:
 
   loki:
     logging: *default-logging
-    image: grafana/loki:latest
+    image: grafana/loki:3.7.11
     container_name: loki
     ports:
       - "3100:3100"
@@ -84,7 +83,7 @@ services:
 
   prometheus:
     logging: *default-logging
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.16.0
     container_name: prometheus
     ports:
       - "9090:9090"
@@ -133,7 +132,7 @@ services:
 
   otel-collector:
     logging: *default-logging
-    image: otel/opentelemetry-collector-contrib:latest
+    image: otel/opentelemetry-collector-contrib:0.166.0
     container_name: otel-collector
     user: "0:0"
     ports:
@@ -164,26 +163,9 @@ services:
       - observability
     restart: unless-stopped
 
-  minio:
-    logging: *default-logging
-    image: minio/minio:latest
-    entrypoint: [""]
-    command: ["sh", "-c", "mkdir -p /data/mimir-blocks /data/mimir-ruler /data/mimir-alertmanager && minio server /data"]
-    environment:
-      - MINIO_ROOT_USER=minio
-      - MINIO_ROOT_PASSWORD=minio123
-    volumes:
-      - minio_data:/data
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    networks:
-      - observability
-    restart: unless-stopped
-
   mimir:
     logging: *default-logging
-    image: grafana/mimir:latest
+    image: grafana/mimir:3.2.7
     container_name: mimir
     command: ["-config.file=/etc/mimir.yaml"]
     volumes:
@@ -198,15 +180,13 @@ services:
       resources:
         limits:
           memory: 2G
-    depends_on:
-      - minio
     networks:
       - observability
     restart: unless-stopped
 
   portainer:
     logging: *default-logging
-    image: portainer/portainer-ce:latest
+    image: portainer/portainer-ce:2.45.5
     container_name: portainer
     environment:
       - TRUSTED_ORIGINS=https://portainer.eldorado.lockdev.com
@@ -224,7 +204,7 @@ services:
 
   pyroscope:
     logging: *default-logging
-    image: grafana/pyroscope:latest
+    image: grafana/pyroscope:2.5.1
     container_name: pyroscope
     command: ["-config.file=/etc/pyroscope.yml"]
     ports:
@@ -261,7 +241,7 @@ services:
 
   umami:
     logging: *default-logging
-    image: ghcr.io/umami-software/umami:postgresql-latest
+    image: ghcr.io/umami-software/umami:3.5.1
     container_name: umami
     env_file:
       - /home/github-runner/secrets/umami.env
