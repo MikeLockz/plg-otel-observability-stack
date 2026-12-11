@@ -7,17 +7,14 @@ server:
 
 common:
   storage:
-    backend: s3
-    s3:
-      endpoint: minio:9000
-      access_key_id: minio
-      secret_access_key: minio123
-      insecure: true
+    backend: filesystem
+    filesystem:
+      dir: /data/storage
 
 blocks_storage:
-  backend: s3
-  s3:
-    bucket_name: mimir-blocks
+  backend: filesystem
+  filesystem:
+    dir: /data/blocks
   tsdb:
     dir: /data/ingester
   bucket_store:
@@ -31,9 +28,9 @@ ruler:
       store: memberlist
 
 ruler_storage:
-  backend: s3
-  s3:
-    bucket_name: mimir-ruler
+  backend: filesystem
+  filesystem:
+    dir: /data/ruler-storage
 
 alertmanager:
   data_dir: /data/alertmanager
@@ -41,9 +38,9 @@ alertmanager:
   external_url: http://localhost:9009/alertmanager
 
 alertmanager_storage:
-  backend: s3
-  s3:
-    bucket_name: mimir-alertmanager
+  backend: filesystem
+  filesystem:
+    dir: /data/alertmanager-storage
 
 compactor:
   data_dir: /data/compactor
