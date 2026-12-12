@@ -15,7 +15,6 @@ volumes:
   prometheus_data:
   tempo_data:
   mimir_data:
-  portainer_data:
   pyroscope_data:
   umami_db_data:
 
@@ -183,24 +182,6 @@ services:
     networks:
       - observability
     restart: unless-stopped
-
-  portainer:
-    logging: *default-logging
-    image: portainer/portainer-ce:2.45.5
-    container_name: portainer
-    environment:
-      - TRUSTED_ORIGINS=https://portainer.eldorado.lockdev.com
-    restart: unless-stopped
-    security_opt:
-      - no-new-privileges:true
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - portainer_data:/data
-    ports:
-      - "9002:9000"
-      - "9443:9443"
-    networks:
-      - observability
 
   pyroscope:
     logging: *default-logging
