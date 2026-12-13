@@ -1,0 +1,89 @@
+name: Security checks
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  security-checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz -o /tmp/gitleaks.tgz
+          tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks
+          gitleaks version
+      - name: Scan working tree for leaked secrets
+        run: gitleaks detect --source . --no-git --no-banner --redact=100
+      - name: Enforce LockDev container security baseline
+        run: |
+          python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet pyyaml
+          python3 - <<'PY'
+          import pathlib, re, subprocess, sys, yaml
+
+          repo = pathlib.Path(".")
+          errors = []
+          for p in sorted(repo.glob("*compose*.y*ml")):
+              doc = yaml.safe_load(p.read_text()) or {}
+              for svc, cfg in (doc.get("services") or {}).items():
+                  if not isinstance(cfg, dict):
+                      continue
+                  if cfg.get("privileged") is True:
+                      errors.append(f"{p}:{svc} sets forbidden privileged: true")
+                  if str(cfg.get("pid", "")).strip().lower() == "host":
+                      errors.append(f"{p}:{svc} sets forbidden pid: host")
+                  for opt in (cfg.get("security_opt") or []):
+                      if any(b in str(opt).lower() for b in ("seccomp=unconfined", "seccomp:unconfined", "apparmor=unconfined", "label=disable")):
+                          errors.append(f"{p}:{svc} sets forbidden security_opt {opt}")
+                  for vol in (cfg.get("volumes") or []):
+                      if isinstance(vol, dict):
+                          src, dst = str(vol.get("source") or ""), str(vol.get("target") or "")
+                          has_sock = "docker.sock" in src or "docker.sock" in dst
+                          is_ro = vol.get("read_only") is True
+                      else:
+                          vs = str(vol)
+                          has_sock = "docker.sock" in vs
+                          parts = vs.split(":")
+                          is_ro = len(parts) >= 3 and "ro" in parts[2].split(",")
+                      if not has_sock:
+                          continue
+                      img = str(cfg.get("image") or "")
+                      user = str(cfg.get("user") or "").strip()
+                      caps = {str(c).upper() for c in (cfg.get("cap_drop") or [])}
+                      is_proxy = img.startswith("nginx:") and "alpine" in img and bool(user) and user not in ("0", "root", "0:0", "root:root") and "ALL" in caps
+                      if not is_ro:
+                          errors.append(f"{p}:{svc} mounts docker.sock read-write")
+                      elif not is_proxy:
+                          errors.append(f"{p}:{svc} mounts docker.sock directly (must use read-only non-root nginx:alpine socket proxy)")
+
+          for df in sorted(repo.rglob("Dockerfile*")):
+              if not df.is_file() or ".git" in df.parts:
+                  continue
+              txt = df.read_text(errors="ignore")
+              if re.search(r"^\s*#\s*security-exception:\s*root-required\b", txt, re.M | re.I):
+                  continue
+              users = re.findall(r"^\s*USER\s+([^\s#]+)", txt, re.M | re.I)
+              last = users[-1].strip() if users else None
+              if not last or last in ("0", "root", "0:0", "root:root"):
+                  errors.append(f"{df} lacks a non-root USER instruction")
+
+          tracked = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True).stdout.splitlines()
+          for rel in tracked:
+              if rel == ".env":
+                  continue
+              name = pathlib.Path(rel).name
+              if (name == ".env" or name.endswith(".env")) and not name.endswith((".enc.env", ".example", ".sample", ".template", ".dist")):
+                  errors.append(f"tracked plaintext env file: {rel}")
+
+          if errors:
+              for e in errors:
+                  print(f"::error::{e}")
+              sys.exit(1)
+          print("Container security baseline: OK")
+          PY
