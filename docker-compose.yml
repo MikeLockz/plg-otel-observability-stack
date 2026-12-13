@@ -8,6 +8,8 @@ x-logging: &default-logging
 networks:
   observability:
     driver: bridge
+  otel-docker-api:
+    internal: true
 
 volumes:
   grafana_data:
@@ -52,8 +54,6 @@ services:
       - grafana_data:/var/lib/grafana
       - ./config/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
       - ./config/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
-    security_opt:
-      - "seccomp=unconfined"
     networks:
       - observability
     restart: unless-stopped
@@ -74,8 +74,6 @@ services:
       resources:
         limits:
           memory: 1500M
-    security_opt:
-      - "seccomp=unconfined"
     networks:
       - observability
     restart: unless-stopped
@@ -101,15 +99,13 @@ services:
           memory: 1500M
     env_file:
       - .env
-    security_opt:
-      - "seccomp=unconfined"
     networks:
       - observability
     restart: unless-stopped
   
   tempo:
     logging: *default-logging
-    image: grafana/tempo:2.9.0
+    image: grafana/tempo:2.10.0@sha256:d7f4c72e0bad2b42b4e7263b0addaf3f5bbc105cec6b1917eba0aae3b9b70364
     container_name: tempo
     user: root
 
@@ -129,6 +125,30 @@ services:
       - observability
     restart: unless-stopped
 
+  otel-docker-api:
+    logging: *default-logging
+    image: nginx:alpine@sha256:713fc2ebfd92e8217db451477182ee91944b123d2b1ee9fd5a8c6e91ca6c3a11
+    container_name: otel-docker-api
+    entrypoint: [nginx, -g, "daemon off;"]
+    user: "101:101"
+    group_add: ["${DOCKER_SOCKET_GID:-996}"]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs: [/tmp]
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./config/docker-api-proxy/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./config/docker-api-proxy/otel.conf:/etc/nginx/docker-api-paths.conf:ro
+    networks:
+      - otel-docker-api
+    restart: unless-stopped
+
   otel-collector:
     logging: *default-logging
     image: otel/opentelemetry-collector-contrib:0.166.0
@@ -138,28 +158,31 @@ services:
       - "4317:4317" # OTLP gRPC
       - "4318:4318" # OTLP HTTP
       - "8889:8889" # Prometheus exporter
-    privileged: true
+    cap_drop: [ALL]
+    cap_add: [DAC_READ_SEARCH]
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
           memory: 1500M
     volumes:
-      - ./config/otel-collector.yml:/etc/otelcol-contrib/config.yaml
+      - ./config/otel-collector.yml:/etc/otelcol-contrib/config.yaml:ro
       - type: bind
         source: /
         target: /hostfs
         read_only: true
         bind:
           propagation: rslave
-      - /var/run/docker.sock:/var/run/docker.sock:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
     command:
       - "--config=/etc/otelcol-contrib/config.yaml"
       - "--feature-gates=service.profilesSupport"
-    security_opt:
-      - "seccomp=unconfined"
+    depends_on:
+      - otel-docker-api
     networks:
       - observability
+      - otel-docker-api
     restart: unless-stopped
 
   mimir:
