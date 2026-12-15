@@ -283,7 +283,7 @@ services:
       UPSTREAM_HOST: umami
       UPSTREAM_PORT: "3000"
       ADMIN_SECRET_FILE: /run/secrets/umami-admin.env
-      EDGE_PROXY_IPS: "192.168.1.51"
+      EDGE_PROXY_IPS: "10.10.0.51,192.168.1.51"
       APPS_PROXY_IPS: "192.168.1.46"
       REQUIRED_GROUP: admins
       GATE_LOGOUT_URL: https://gate.lockdev.com/logout

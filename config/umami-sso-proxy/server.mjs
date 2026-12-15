@@ -5,7 +5,7 @@ const PORT = Number(process.env.PORT || 3000);
 const UPSTREAM_HOST = process.env.UPSTREAM_HOST || 'umami';
 const UPSTREAM_PORT = Number(process.env.UPSTREAM_PORT || 3000);
 const ADMIN_SECRET_FILE = process.env.ADMIN_SECRET_FILE || '/run/secrets/umami-admin.env';
-const EDGE_PROXY_IPS = new Set((process.env.EDGE_PROXY_IPS || '192.168.1.51').split(',').map((s) => s.trim()).filter(Boolean));
+const EDGE_PROXY_IPS = new Set((process.env.EDGE_PROXY_IPS || '10.10.0.51,192.168.1.51').split(',').map((s) => s.trim()).filter(Boolean));
 const APPS_PROXY_IPS = new Set((process.env.APPS_PROXY_IPS || '192.168.1.46').split(',').map((s) => s.trim()).filter(Boolean));
 const GATE_LOGOUT_URL = process.env.GATE_LOGOUT_URL || 'https://gate.lockdev.com/logout';
 const REQUIRED_GROUP = (process.env.REQUIRED_GROUP || 'admins').toLowerCase();
