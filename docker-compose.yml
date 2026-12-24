@@ -22,7 +22,7 @@ volumes:
 services:
   loki:
     logging: *default-logging
-    image: grafana/loki:3.7.11
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
     container_name: loki
     ports:
       - "3100:3100"
@@ -42,7 +42,7 @@ services:
 
   prometheus:
     logging: *default-logging
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
     container_name: prometheus
     ports:
       - "9090:9090"
@@ -113,7 +113,7 @@ services:
 
   otel-collector:
     logging: *default-logging
-    image: otel/opentelemetry-collector-contrib:0.166.0
+    image: otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
     container_name: otel-collector
     user: "0:0"
     ports:
@@ -149,7 +149,7 @@ services:
 
   mimir:
     logging: *default-logging
-    image: grafana/mimir:3.2.7
+    image: grafana/mimir:3.2.7@sha256:f040b3af6573f8f84403888ff121b45f0d981369622a5f93740d157367346fa6
     container_name: mimir
     command: ["-config.file=/etc/mimir.yaml"]
     volumes:
@@ -170,7 +170,7 @@ services:
 
   pyroscope:
     logging: *default-logging
-    image: grafana/pyroscope:2.5.1
+    image: grafana/pyroscope:2.5.1@sha256:ffa320ec820b7d0b3c4f043d50c322172a7efad3c66a2eb3e2b3d18b9f58ecbd
     container_name: pyroscope
     command: ["-config.file=/etc/pyroscope.yml"]
     ports:
@@ -184,7 +184,7 @@ services:
 
   umami-db:
     logging: *default-logging
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
     container_name: umami-db
     env_file:
       - /home/github-runner/secrets/umami.env
@@ -207,7 +207,7 @@ services:
 
   umami:
     logging: *default-logging
-    image: ghcr.io/umami-software/umami:3.5.1
+    image: ghcr.io/umami-software/umami:3.5.1@sha256:3a7d6bc4a873db874c0674fd38cddb2507d416dc7beccacd19e2d196d02222a0
     container_name: umami
     env_file:
       - /home/github-runner/secrets/umami.env
@@ -236,7 +236,7 @@ services:
 
   umami-sso-proxy:
     logging: *default-logging
-    image: node:22-alpine
+    image: node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498
     container_name: umami-sso-proxy
     user: "1000:1000"
     command: ["node", "/app/server.mjs"]
