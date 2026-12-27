@@ -81,14 +81,7 @@
       "automerge": true
     },
     {
-      "description": "Group GitHub Actions updates weekly and auto-merge non-major",
-      "matchManagers": [
-        "github-actions"
-      ],
-      "groupName": "weekly github-actions updates"
-    },
-    {
-      "description": "Auto-merge non-major GitHub Actions updates",
+      "description": "Group non-major GitHub Actions updates weekly for manual review (deploy.yml runs on self-hosted LXC runner)",
       "matchManagers": [
         "github-actions"
       ],
@@ -98,7 +91,8 @@
         "digest",
         "pinDigest"
       ],
-      "automerge": true
+      "groupName": "weekly github-actions updates",
+      "automerge": false
     },
     {
       "description": "Require manual review for all major updates",
