@@ -1,0 +1,114 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "LockDev Observability LXC 900 (Loki, Prometheus, Tempo, Mimir, Pyroscope, OTel Collector, Umami) digest-pinned updates",
+  "extends": [
+    "config:recommended",
+    "docker:pinDigests",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "timezone": "America/Denver",
+  "schedule": [
+    "before 9am on Sunday"
+  ],
+  "minimumReleaseAge": "7 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "internalChecksFilter": "strict",
+  "prConcurrentLimit": 6,
+  "prHourlyLimit": 4,
+  "labels": [
+    "dependencies",
+    "renovate"
+  ],
+  "docker-compose": {
+    "managerFilePatterns": [
+      "/(^|/)compose(\\.[^/]+)?\\.ya?ml$/",
+      "/(^|/)docker-compose(\\.[^/]+)?\\.ya?ml$/"
+    ]
+  },
+  "packageRules": [
+    {
+      "description": "Ignore locally built LockDev images",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "/^lockdev\\//"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Never auto-propose major database upgrades",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "postgres"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Keep database digest and minor bumps standalone for manual review",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "postgres"
+      ],
+      "groupName": null,
+      "automerge": false,
+      "prBodyNotes": [
+        "**Database update:** Verify nightly backup freshness before deploying `umami-db`."
+      ]
+    },
+    {
+      "description": "Group weekly observability stack non-major container updates",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "!postgres"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pinDigest"
+      ],
+      "groupName": "weekly observability container updates",
+      "automerge": true
+    },
+    {
+      "description": "Group GitHub Actions updates weekly and auto-merge non-major",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "groupName": "weekly github-actions updates"
+    },
+    {
+      "description": "Auto-merge non-major GitHub Actions updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pinDigest"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "Require manual review for all major updates",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    }
+  ],
+  "platformAutomerge": true,
+  "automergeStrategy": "squash",
+  "rebaseWhen": "behind-base-branch"
+}
